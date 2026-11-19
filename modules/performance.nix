@@ -1,9 +1,16 @@
 { config, lib, pkgs, ... }:
 
 {
-  # El governor actual ya es "performance" en el sistema, se fija aqui para
-  # que sobreviva a los reinicios y a los perfiles de energia.
-  powerManagement.cpuFreqGovernor = "performance";
+  # Governor "schedutil" (antes "performance"): sube la frecuencia solo
+  # cuando hay carga real y baja en reposo. Se cambio tras medir 91-99 °C
+  # en el CPU con performance + Brave decodificando Twitch por SOFTWARE
+  # (GPU deshabilitada en runtime): el sistema de refrigeracion esta bien
+  # (45-47 °C a 798 MHz con carga 21), el problema era tener los 8
+  # nucleos clavados a tope de forma permanente. Con schedutil la carga
+  # puntual (juegos via gamemode, compilaciones) sigue llegando a maxima
+  # frecuencia; ver modules/gaming.nix, que la pone en performance solo
+  # durante las sesiones de juego.
+  powerManagement.cpuFreqGovernor = "schedutil";
 
   # El governor se fija via powerManagement.cpuFreqGovernor (cpupower lo
   # aplica al arrancar), pero powertop o un cambio de TTY pueden
@@ -22,7 +29,7 @@
   # carga del escritorio, asi que no compensa forzar un boot parameter
   # que solo afectaria a la salida de idle.
   systemd.services.cpufreq-latency = {
-    description = "Reafirma el governor de frecuencia de CPU en performance";
+    description = "Reafirma el governor de frecuencia de CPU en schedutil";
     wantedBy = [ "multi-user.target" ];
     after = [ "systemd-modules-load.service" "cpufreq.service" ];
     serviceConfig = {
@@ -31,7 +38,7 @@
     };
     script = ''
       for f in /sys/devices/system/cpu/cpu[0-9]*/cpufreq/scaling_governor; do
-        [ -w "$f" ] && echo performance > "$f" 2>/dev/null || true
+        [ -w "$f" ] && echo schedutil > "$f" 2>/dev/null || true
       done
     '';
   };
