@@ -21,9 +21,31 @@
     };
   };
 
+  # Bibliotecas disponibles para los binarios EXTERNOS (.deb, juegos,
+  # precompilados que no son de Nix). Es el mecanismo GLOBAL: sin estar
+  # en esta lista, un .deb como Brave no encuentra libEGL.so.1 al hacer
+  # dlopen y Chromium cae a render por CPU (--use-gl=disabled): una
+  # pestaña de Twitch a 60fps se comia 1-2 nucleos y el CPU llegaba a
+  # 99 °C. Los programas de Nix (Zen, etc.) no lo necesitan: llevan sus
+  # propias rutas en el RUNPATH.
+  #
+  #   libglvnd: dispatchers EGL/GLX (libEGL.so.1, libGLX, libGLdispatch)
+  #   libgbm:   buffer manager que EGL/Chromium abren en runtime
+  #   libva:    VA-API → decodificacion de VIDEO por GPU; Chromium y
+  #             Firefox la dlopen en runtime, sin ella el vídeo va a CPU
+  #   libvdpau: backend de vídeo alternativo (mpv, reproductores)
   programs.nix-ld = {
     enable = true;
-    libraries = with pkgs; [ stdenv.cc.cc.lib zlib curl openssl ];
+    libraries = with pkgs; [
+      stdenv.cc.cc.lib
+      zlib
+      curl
+      openssl
+      libglvnd
+      libgbm
+      libva
+      libvdpau
+    ];
   };
 
   # ─── Arranque ──────────────────────────────────────────────────────────
