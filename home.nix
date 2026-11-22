@@ -71,6 +71,32 @@ in
     };
   };
 
+  # ─── GEC-1315: ~/.ssh/config NO puede ser un symlink al nix store ───────
+  # home-manager enlaza ~/.ssh/config hacia /nix/store (fichero root:root, 444).
+  # En el sandbox donde corren los agentes (user namespace que NO mapea uid 0)
+  # ese owner se ve como `nobody` (65534) y OpenSSH rechaza el fichero con:
+  #     Bad owner or permissions on /home/pozito/.ssh/config
+  # ⇒ TODOS los agentes pierden `ssh oracle` (diagnóstico, guard, CI, deploys).
+  #
+  # Medido el 2026-11-22 (GEC-1315): un `nixos-rebuild switch` deja el symlink
+  # OTRA VEZ (lo comprobé en vivo: switch 17:13:19 → symlink 17:13:46 →
+  # `ssh oracle` rojo a las 18:13). Por eso se materializa DESPUÉS de
+  # `linkGeneration`: cada switch termina en fichero real 600, owner = nosotros.
+  # Comprobación previa al switch: scripts/verify-ssh-config.sh (GEC-1315).
+  home.activation.sshConfigRealFile = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    mkdir -p "$HOME/.ssh"
+    cfg="$HOME/.ssh/config"
+    if [ -L "$cfg" ]; then
+      tmp="$cfg.gec1315"
+      cat "$cfg" > "$tmp"      # sigue el symlink y copia el contenido del store
+      rm -f "$cfg"             # borra SOLO el enlace, nunca el fichero del store
+      mv "$tmp" "$cfg"
+    fi
+    if [ -f "$cfg" ] && [ ! -L "$cfg" ]; then
+      chmod 600 "$cfg"
+    fi
+  '';
+
   # ─── Terminal ──────────────────────────────────────────────────────────
   programs.kitty = {
     enable = true;
