@@ -1,0 +1,8 @@
+[Unit]
+Description=GEC-1315: materializa ~/.ssh/config (symlink al nix store -> fichero 600)
+Documentation=https://github.com/DelPozoAmoAndres/gecolink-infra (RUNBOOK, seccion GEC-1315)
+After=default.target
+
+[Service]
+Type=oneshot
+ExecStart=/home/pozito/nixos/scripts/gec-1315-materialize-ssh-config.sh

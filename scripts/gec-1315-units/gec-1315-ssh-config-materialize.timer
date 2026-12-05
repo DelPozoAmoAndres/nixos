@@ -1,0 +1,14 @@
+[Unit]
+Description=GEC-1315: reintenta la materializacion de ~/.ssh/config (mientras el switch no aplique e5ad974)
+
+[Timer]
+# La activación de home-manager de cada arranque re-enlaza el fichero; con
+# Linger=yes el user manager arranca en el boot, así que el primer intento
+# llega después de esa activación y después se repite como red de seguridad.
+OnBootSec=90s
+OnUnitActiveSec=2min
+AccuracySec=15s
+Unit=gec-1315-ssh-config-materialize.service
+
+[Install]
+WantedBy=timers.target
